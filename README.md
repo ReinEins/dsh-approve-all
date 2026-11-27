@@ -1,14 +1,10 @@
 <h1 align="center">dsh-approve-all · 全部同意</h1>
 
-<p align="center">
-  <a href="README.md"><img alt="中文" src="https://img.shields.io/badge/%E4%B8%AD%E6%96%87-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-d73a49?style=for-the-badge"></a>
-  <a href="README.en.md"><img alt="English" src="https://img.shields.io/badge/English-English-0366d6?style=for-the-badge"></a>
-</p>
+[中文](README.md) · [English](README.en.md)
 
-<p align="center">
-  <a href="https://www.npmjs.com/package/dsh-approve-all"><img alt="npm" src="https://img.shields.io/npm/v/dsh-approve-all.svg"></a>
-  <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
-</p>
+[![npm](https://img.shields.io/npm/v/dsh-approve-all.svg)](https://www.npmjs.com/package/dsh-approve-all)
+[![npm 0.3.1](https://img.shields.io/badge/npm-0.3.1-cb3837.svg)](https://www.npmjs.com/package/dsh-approve-all/v/0.3.1)
+[![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
 > 给 DeepSeek Harness 的**单个会话**加「全部同意」开关，开启后该会话的审批请求自动放行。
 

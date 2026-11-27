@@ -25,9 +25,11 @@ import {
   MODES,
   persistTtl,
   persistedOf,
+  restampRemembered,
   setMode,
   setSetting,
   settingsOf,
+  staleRemembered,
   stateOf,
   SWITCH_MODES,
 } from './store.js'
@@ -48,11 +50,14 @@ export const CHANNEL_PATH = '/api/approve-all'
  * 4 — `settings` carries the two preferences (remembered lifetime, how the tiers are picked) and
  *     `lifetimes` / `switchModes` describe the choices, so the settings view renders whatever the
  *     Host actually supports instead of a hard-coded list.
+ * 5 — every remembered row and the Session snapshot carry `life` (the lifetime the grant was
+ *     created with), and `staleRemembered` names the Sessions still on an older choice, so the
+ *     settings view can offer to update them instead of leaving the user to find each one.
  */
-export const PROTOCOL = 4
+export const PROTOCOL = 5
 
 /** Actions the channel accepts. */
-const ACTIONS = new Set(['state', 'set', 'clear', 'forget', 'settings'])
+const ACTIONS = new Set(['state', 'set', 'clear', 'forget', 'settings', 'restamp'])
 
 /**
  * Build one JSON response.
@@ -119,6 +124,7 @@ function snapshot(key) {
     ...stateOf(key),
     persistTtlMs: persistTtl(),
     persisted: persistedOf(),
+    stale: staleRemembered(),
     modes: MODES,
     settings: settingsOf(),
     ...vocabulary(),
@@ -160,14 +166,33 @@ async function respond(request) {
         const switching = body.switch === undefined ? undefined : setSetting('switch', body.switch)
         if (body.switch !== undefined && switching === undefined) return json(400, { ok: false, error: `unknown switch mode: ${String(body.switch)}` })
       }
-      return json(200, { ok: true, settings: settingsOf(), ...vocabulary(), persistTtlMs: persistTtl(), persisted: persistedOf() })
+      return json(200, { ok: true, settings: settingsOf(), ...vocabulary(), persistTtlMs: persistTtl(), persisted: persistedOf(), stale: staleRemembered() })
+    }
+
+    /* `restamp` is the bulk form of re-picking the remembered tier: it applies the current
+       lifetime to every remembered Session, leaving the tally and the log alone. */
+    if (action === 'restamp') {
+      const restamped = restampRemembered()
+      const key = keyOf(body.sessionId ?? url.searchParams.get('sessionId'))
+      return json(200, {
+        ok: true,
+        restamped,
+        sessionId: key ?? '',
+        ...key === undefined ? {} : stateOf(key),
+        persisted: persistedOf(),
+        stale: staleRemembered(),
+        settings: settingsOf(),
+        modes: MODES,
+        ...vocabulary(),
+        persistTtlMs: persistTtl(),
+      })
     }
 
     /* `forget` is the whole-store revoke: it needs no Session, because the point of the list is
        that the user may not remember which Session is exempt. */
     if (action === 'forget') {
       const revoked = forgetAll()
-      return json(200, { ok: true, revoked, sessionId: keyOf(body.sessionId) ?? '', modes: MODES, ...vocabulary(), settings: settingsOf(), persisted: persistedOf() })
+      return json(200, { ok: true, revoked, sessionId: keyOf(body.sessionId) ?? '', modes: MODES, ...vocabulary(), settings: settingsOf(), persisted: persistedOf(), stale: staleRemembered() })
     }
 
     const key = keyOf(body.sessionId ?? url.searchParams.get('sessionId'))

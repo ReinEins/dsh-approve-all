@@ -39,7 +39,7 @@ export const MODES = [MODE_OFF, MODE_MEMORY, MODE_PERSIST]
 /** One auto-approved request, as much as the panel's list needs. */
 /** @typedef {{ at: number, tool: string, callId?: string, reason?: string, display?: Record<string, string> }} AutoEntry */
 
-/** @typedef {{ mode: string, since: number, approved: number, lastAt: number | undefined, entries: AutoEntry[], until: number | undefined }} Grant */
+/** @typedef {{ mode: string, since: number, approved: number, lastAt: number | undefined, entries: AutoEntry[], until: number | undefined, life: string | undefined }} Grant */
 
 /** How many entries one Session keeps for the detail list; older ones are dropped. */
 export const MAX_ENTRIES = 60
@@ -133,7 +133,8 @@ export function persistTtl() {
  *
  * Existing remembered grants keep the deadline they were created with: quietly stretching a 12 h
  * grant to "until revoked" because a preference changed later would grant more than the user
- * asked for. Re-selecting the remembered tier for a Session applies the new value.
+ * asked for. {@link staleRemembered} reports which Sessions are still on an older choice, and
+ * {@link restampRemembered} — or re-picking the remembered tier for one Session — applies it.
  * @param key - `lifetime` or `switch`.
  * @param value - one of the documented ids.
  * @returns the new settings, or `undefined` when the pair was not recognized.
@@ -208,6 +209,7 @@ function expireIfLapsed(grant, now) {
   if (grant.mode !== MODE_PERSIST || grant.until === undefined || now < grant.until) return false
   grant.mode = MODE_OFF
   grant.until = undefined
+  grant.life = undefined
   return true
 }
 
@@ -248,7 +250,7 @@ export function setMode(key, mode, now = Date.now()) {
   if (key === undefined || !MODES.includes(mode)) return undefined
   let grant = GRANTS.get(key)
   if (grant === undefined) {
-    grant = { mode: MODE_OFF, since: now, approved: 0, lastAt: undefined, entries: [], until: undefined }
+    grant = { mode: MODE_OFF, since: now, approved: 0, lastAt: undefined, entries: [], until: undefined, life: undefined }
     GRANTS.set(key, grant)
   }
   // A lapsed grant must not resurrect the old deadline when it is switched back on.
@@ -259,8 +261,13 @@ export function setMode(key, mode, now = Date.now()) {
     grant.since = now
     const ms = lifetimeOf(SETTINGS.lifetime).ms
     grant.until = ms === null ? undefined : now + ms
+    /* Which lifetime produced this deadline. Stored rather than inferred from `until - since`
+       (the two move independently when a grant is restamped), and it is what lets the settings
+       view name the Sessions still running on an older choice. */
+    grant.life = SETTINGS.lifetime
   } else {
     grant.until = undefined
+    grant.life = undefined
     if (mode === MODE_OFF) grant.since = now
   }
   dirty(true)
@@ -327,6 +334,7 @@ export function stateOf(key, now = Date.now()) {
     approved: grant.approved,
     since: grant.since,
     ...grant.until === undefined ? {} : { until: grant.until },
+    ...grant.life === undefined ? {} : { life: grant.life },
     ...grant.lastAt === undefined ? {} : { lastAt: grant.lastAt },
     entries: [...grant.entries],
   }
@@ -349,7 +357,7 @@ export function persistedOf(now = Date.now()) {
       lapsed = true
       continue
     }
-    rows.push({ sessionId, since: grant.since, until: grant.until, forever: grant.until === undefined })
+    rows.push({ sessionId, since: grant.since, until: grant.until, forever: grant.until === undefined, ...grant.life === undefined ? {} : { life: grant.life } })
   }
   if (lapsed) dirty(true)
   /* Compared with `<` rather than by subtracting: two "until revoked" grants both sort as
@@ -374,10 +382,65 @@ export function forgetAll() {
     if (grant.mode !== MODE_PERSIST) continue
     grant.mode = MODE_OFF
     grant.until = undefined
+    grant.life = undefined
     revoked += 1
   }
   if (revoked > 0) dirty(true)
   return revoked
+}
+
+/**
+ * The remembered Sessions that are not running on the current lifetime.
+ *
+ * The set is defined to be exactly what {@link restampRemembered} would touch, so the notice in
+ * the settings view and the button beside it can never disagree. That includes a grant with no
+ * recorded lifetime (restored from a file older than the field): nobody knows what deadline it
+ * follows, so it is offered for restamping rather than left permanently out of reach.
+ * @param now - current epoch milliseconds.
+ * @returns the outstanding Session ids.
+ */
+export function staleRemembered(now = Date.now()) {
+  const stale = []
+  let lapsed = false
+  for (const [sessionId, grant] of GRANTS) {
+    if (grant.mode !== MODE_PERSIST) continue
+    if (expireIfLapsed(grant, now)) {
+      lapsed = true
+      continue
+    }
+    if (grant.life !== SETTINGS.lifetime) stale.push(sessionId)
+  }
+  if (lapsed) dirty(true)
+  return stale
+}
+
+/**
+ * Re-apply the current lifetime to every remembered Session.
+ *
+ * This is the bulk form of re-picking the remembered tier for one Session, and it deliberately
+ * does exactly the same thing: the countdown restarts now, and the tally and the log are kept.
+ * A grant already running on the current lifetime is skipped, so pressing the button twice does
+ * not restart an untouched countdown twice. A grant with no recorded lifetime (restored from a
+ * file older than this field) IS restamped: making an ambiguous record explicit is the point of
+ * the button, and the alternative is a record that permanently ignores the preference.
+ * An expired grant is not resurrected — it is simply no longer remembered.
+ * @param now - current epoch milliseconds.
+ * @returns how many grants were restamped.
+ */
+export function restampRemembered(now = Date.now()) {
+  const ms = lifetimeOf(SETTINGS.lifetime).ms
+  let changed = 0
+  for (const grant of GRANTS.values()) {
+    if (grant.mode !== MODE_PERSIST) continue
+    if (expireIfLapsed(grant, now)) continue
+    if (grant.life === SETTINGS.lifetime) continue
+    grant.since = now
+    grant.until = ms === null ? undefined : now + ms
+    grant.life = SETTINGS.lifetime
+    changed += 1
+  }
+  if (changed > 0) dirty(true)
+  return changed
 }
 
 /**
@@ -416,6 +479,7 @@ export function exportRecords(now = Date.now()) {
       since: grant.since,
       until: grant.until ?? null,
       approved: grant.approved,
+      ...grant.life === undefined ? {} : { life: grant.life },
       ...grant.lastAt === undefined ? {} : { lastAt: grant.lastAt },
       entries: grant.entries.map((entry) => ({ ...entry })),
     }
@@ -484,6 +548,9 @@ export function restoreRecords(data, now = Date.now()) {
       lastAt: Number.isFinite(lastAt) ? lastAt : undefined,
       entries: entries.slice(-MAX_ENTRIES),
       until,
+      /* A version-2 file written before this field existed has no `life`; leaving it undefined is
+         the honest answer and keeps those records out of the "still on an old lifetime" notice. */
+      life: LIFETIME_IDS.includes(record.life) ? record.life : undefined,
     })
     restored += 1
   }

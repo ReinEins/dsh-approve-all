@@ -43,7 +43,7 @@ window.__ModuleLoader__.load({
      * page refresh), so an out-of-date Host is a real failure mode rather than a hypothetical.
      * Comparing versions turns "the list is empty" into "restart the application".
      */
-    const PROTOCOL = 4
+    const PROTOCOL = 5
 
     /** Locale namespace this module registers its strings under. */
     const NS = 'dsh-approve-all'
@@ -136,7 +136,7 @@ window.__ModuleLoader__.load({
         life12hHint: 'A remembered grant ends by itself half a day later.',
         life24hHint: 'A remembered grant ends by itself one day later. The default.',
         lifeForeverHint: 'A remembered grant lasts until you revoke it. It is listed in the panel, so it can be revoked without opening that Session.',
-        lifeHint: 'Applies to Sessions you remember from now on. Grants already remembered keep the deadline they were created with.',
+        lifeHint: 'A new choice applies to Sessions you remember from now on. Grants already remembered keep their own deadline — update them from this panel, or below when several are out of date.',
         switchTitle: 'How to pick the tier',
         switchPanel: 'Panel',
         switchCycle: 'Click cycle',
@@ -146,6 +146,11 @@ window.__ModuleLoader__.load({
         switchMenuHint: 'The left segment opens a small menu listing the three tiers.',
         settingsFooter: 'Written to grants.json under DSH_HOME, next to the remembered grants.',
         timestampOf: 'Saved',
+        staleTitle: 'Still on an older lifetime',
+        staleBody: '{n} remembered Session(s) keep a deadline set before this choice.',
+        staleApply: 'Move all to {life}',
+        staleDone: 'Updated {n}',
+        grantLifeMismatch: 'This Session is remembered with {have}; picking {want} restarts its countdown.',
       },
       zh: {
         offLabel: '全部同意',
@@ -208,7 +213,7 @@ window.__ModuleLoader__.load({
         life12hHint: '记住的授权半天后自动失效。',
         life24hHint: '记住的授权一天后自动失效。默认。',
         lifeForeverHint: '记住的授权一直有效，直到你撤销。它会出现在面板的「记住的会话」里，不用打开那个会话也能撤销。',
-        lifeHint: '对之后选择的「记住」生效；已经记住的会话保留创建时的期限。',
+        lifeHint: '对之后选择的「记住」生效；已经记住的会话保留自己的期限。要更新它们：回面板顶部再点一次「记住」，或直接用下面的「全部改为」。',
         switchTitle: '怎么切换档位',
         switchPanel: '面板顶部',
         switchCycle: '点按钮循环',
@@ -218,6 +223,11 @@ window.__ModuleLoader__.load({
         switchMenuHint: '左侧按钮弹出三个档位的小菜单。',
         settingsFooter: '写在 DSH_HOME 下的 grants.json，和记住的授权放在一起。',
         timestampOf: '已保存',
+        staleTitle: '仍用旧期限',
+        staleBody: '有 {n} 个已记住的会话，用的还是改这次设置之前的期限。',
+        staleApply: '全部改为 {life}',
+        staleDone: '已更新 {n} 个',
+        grantLifeMismatch: '这个会话记住时用的是 {have}；点 {want} 会从此刻起重算。',
       },
     }
 
@@ -455,7 +465,7 @@ window.__ModuleLoader__.load({
       let entry = LIVE.get(sessionId)
       if (entry === undefined) {
         entry = {
-          state: { mode: MODE_OFF, enabled: false, approved: 0, entries: [], persisted: [] },
+          state: { mode: MODE_OFF, enabled: false, approved: 0, entries: [], persisted: [], stale: [] },
           error: undefined,
           listeners: new Set(),
           timer: undefined,
@@ -481,7 +491,9 @@ window.__ModuleLoader__.load({
         approved: Number(answer.approved ?? 0),
         entries: Array.isArray(answer.entries) ? answer.entries : [],
         until: Number.isFinite(Number(answer.until)) ? Number(answer.until) : undefined,
+        life: typeof answer.life === 'string' ? answer.life : undefined,
         persisted: Array.isArray(answer.persisted) ? answer.persisted : entry.state.persisted,
+        stale: Array.isArray(answer.stale) ? answer.stale : [],
       }
       entry.error = undefined
       adoptSettings(answer)
@@ -555,7 +567,7 @@ window.__ModuleLoader__.load({
     function useLive(sessionId) {
       const entry = sessionId === undefined ? undefined : liveFor(sessionId)
       const [snapshot, setSnapshot] = React.useState(() => ({
-        state: entry?.state ?? { mode: MODE_OFF, enabled: false, approved: 0, entries: [], persisted: [] },
+        state: entry?.state ?? { mode: MODE_OFF, enabled: false, approved: 0, entries: [], persisted: [], stale: [] },
         error: entry?.error,
       }))
       React.useEffect(() => {
@@ -714,6 +726,7 @@ window.__ModuleLoader__.load({
 .dsh-approve-all-tier[data-on="true"]{background:var(--dsw-alias-brand-primary,#247bbf);color:#fff}
 .dsh-approve-all-tier[data-busy="true"]{opacity:.6;cursor:progress}
 .dsh-approve-all-hint{padding:0 16px 8px;color:var(--dsw-alias-label-secondary,#6b7280);font-size:12px;min-height:16px}
+.dsh-approve-all-warn{color:var(--dsw-alias-state-error-primary,#c0392b)}
 .dsh-approve-all-list{flex:1 1 auto;overflow-y:auto;padding:0 8px 8px;display:flex;flex-direction:column;gap:2px}
 .dsh-approve-all-row{display:flex;gap:10px;padding:7px 8px;border-radius:8px;align-items:baseline}
 .dsh-approve-all-row:hover{background:var(--dsw-alias-bg-layer-1,#f8f9fa)}
@@ -882,10 +895,26 @@ window.__ModuleLoader__.load({
 
     /**
      * The remembered tier's label, which has to name the lifetime it will use.
+     *
+     * This is an ACTION label: picking the tier re-applies whatever the preference says right
+     * now, so naming the preference is accurate even when an existing grant runs on another one.
      * @returns a localized label such as "Remember · 24 hours".
      */
     function persistLabel() {
       return translate('modePersistNamed', { life: lifetimeLabelOf(SETTINGS.lifetime) })
+    }
+
+    /**
+     * The lifetime a remembered grant is actually running on.
+     *
+     * Absent for a grant restored from a file written before this field existed, and absent for
+     * the other two tiers — in both cases there is nothing honest to name.
+     * @param state - one Session's live snapshot.
+     * @returns a lifetime id, or `undefined`.
+     */
+    function grantLifeOf(state) {
+      if (state?.mode !== MODE_PERSIST) return undefined
+      return typeof state.life === 'string' ? state.life : undefined
     }
 
     /**
@@ -894,13 +923,20 @@ window.__ModuleLoader__.load({
      * In `panel` mode the segment is a plain on/off switch, so it keeps one name. In the other
      * two modes the same click picks a tier, so the label has to say which tier is in effect —
      * a button that silently means something different in each state is worse than a longer word.
+     * For the remembered tier it names the lifetime the GRANT was created with rather than the
+     * current preference: the segment claims to describe the state, and a deadline the user did
+     * not choose must not be shown under the preference they just changed.
      * @param mode - the Session's tier.
+     * @param state - one Session's live snapshot.
      * @returns a localized label.
      */
-    function chipLabelOf(mode) {
+    function chipLabelOf(mode, state) {
       if (SETTINGS.switchUi === SWITCH_PANEL) return mode === MODE_OFF ? translate('offLabel') : translate('onLabel')
       if (mode === MODE_MEMORY) return translate('modeMemory')
-      if (mode === MODE_PERSIST) return persistLabel()
+      if (mode === MODE_PERSIST) {
+        const life = grantLifeOf(state)
+        return life === undefined ? persistLabel() : translate('modePersistNamed', { life: lifetimeLabelOf(life) })
+      }
       return translate('modeOff')
     }
 
@@ -984,7 +1020,7 @@ window.__ModuleLoader__.load({
         return act(on ? MODE_OFF : MODE_MEMORY)
       }
 
-      const label = chipLabelOf(mode)
+      const label = chipLabelOf(mode, state)
       const until = untilTextOf(state)
       const title =
         error !== undefined
@@ -1136,6 +1172,7 @@ window.__ModuleLoader__.load({
 
       const entries = Array.isArray(state.entries) ? state.entries : []
       const persisted = Array.isArray(state.persisted) ? state.persisted : []
+      const stale = Array.isArray(state.stale) ? state.stale : []
       const mode = typeof state.mode === 'string' ? state.mode : state.enabled === true ? MODE_MEMORY : MODE_OFF
       const until = untilTextOf(state)
       const lifetime = lifetimeLabelOf(settings.lifetime)
@@ -1212,6 +1249,32 @@ window.__ModuleLoader__.load({
           schedule(sessionId)
         }
       }
+
+      /* The bulk form of re-picking the remembered tier: same semantics, applied to every
+         remembered Session instead of just this one. It exists because the alternative is
+         opening each Session in turn, and the list is exactly the set a user has forgotten. */
+      const restampAll = async () => {
+        if (tierBusy) return
+        setTierBusy(true)
+        try {
+          const answer = await hostCall({ action: 'restamp', sessionId })
+          setNotice(translate('staleDone', { n: Number(answer.restamped ?? 0) }))
+          adopt(liveFor(sessionId), answer)
+        } catch (cause) {
+          failWith(liveFor(sessionId), cause)
+        } finally {
+          setTierBusy(false)
+          schedule(sessionId)
+        }
+      }
+
+      /* When this Session was remembered under a different lifetime, the chip and the tier button
+         name the PREFERENCE ("Remember · 12 hours") while the live grant runs on something else.
+         Say so in the hint, or the deadline under it looks like a lie. */
+      const mismatch =
+        mode === MODE_PERSIST && grantLifeOf(state) !== undefined && grantLifeOf(state) !== settings.lifetime
+          ? translate('grantLifeMismatch', { have: lifetimeLabelOf(grantLifeOf(state)), want: lifetimeLabelOf(settings.lifetime) })
+          : undefined
 
       const hint =
         mode === MODE_PERSIST
@@ -1313,6 +1376,22 @@ window.__ModuleLoader__.load({
                   : translate('switchPanelHint'),
             ),
           ),
+          /* Only ever present when some remembered grant was created under a different lifetime.
+             Rendered here rather than in the list because this is the view that changed the
+             preference, so it is also the view that owes the user the consequence. */
+          stale.length === 0
+            ? null
+            : h(
+                'div',
+                { className: 'dsh-approve-all-field' },
+                h('div', { className: 'dsh-approve-all-field-title' }, translate('staleTitle')),
+                h('div', { className: 'dsh-approve-all-hint' }, translate('staleBody', { n: stale.length })),
+                h(
+                  'button',
+                  { type: 'button', className: 'dsh-approve-all-btn', disabled: tierBusy, onClick: () => void restampAll() },
+                  translate('staleApply', { life: lifetime }),
+                ),
+              ),
         )
 
       const listBody = () =>
@@ -1321,6 +1400,7 @@ window.__ModuleLoader__.load({
           null,
           tierChooser,
           h('div', { className: 'dsh-approve-all-hint' }, hint),
+          mismatch === undefined ? null : h('div', { className: 'dsh-approve-all-hint dsh-approve-all-warn' }, mismatch),
           h(
             'div',
             { className: 'dsh-approve-all-list' },
