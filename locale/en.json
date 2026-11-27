@@ -1,0 +1,6 @@
+{
+  "meta": {
+    "title": "Approve All",
+    "description": "Adds a per-Session blanket-approval switch: while it is on, every approval request in that Session is answered allowed-once instead of prompting. Resets when the application closes."
+  }
+}

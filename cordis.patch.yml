@@ -1,0 +1,5 @@
+# The row is inserted by the bundle; `config` is read by `apply(ctx, config)`.
+# Nothing is configurable today: the switch is per Session and dies with the process.
+- insert:
+    - id: approve-all
+      name: 'dsh-approve-all'

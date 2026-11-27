@@ -1,0 +1,61 @@
+{
+  "name": "dsh-approve-all",
+  "version": "0.3.0",
+  "type": "module",
+  "description": "Session-scoped blanket approval for DeepSeek Harness: answer every pending approval request with allowed-once for one Session.",
+  "keywords": [
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "approval",
+    "cordis",
+    "web-ui"
+  ],
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ReinEins/dsh-approve-all.git"
+  },
+  "homepage": "https://github.com/ReinEins/dsh-approve-all#readme",
+  "bugs": {
+    "url": "https://github.com/ReinEins/dsh-approve-all/issues"
+  },
+  "exports": {
+    ".": "./index.js",
+    "./client": "./client.js",
+    "./locale/*.json": "./locale/*.json",
+    "./icon": "./icon.svg"
+  },
+  "files": [
+    "index.js",
+    "store.js",
+    "channel.js",
+    "client.js",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE",
+    "locale/*.json",
+    "icon.svg"
+  ],
+  "engines": {
+    "dsh": ">=0.2.0-rc.2 <0.3.0-0"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-ui-conversation"
+      ]
+    },
+    "engines": {
+      "dsh": ">=0.2.0-rc.2 <0.3.0-0"
+    }
+  }
+}
