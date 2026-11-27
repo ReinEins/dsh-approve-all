@@ -6,6 +6,7 @@
 </p>
 
 <p align="center">
+  <a href="https://www.npmjs.com/package/dsh-approve-all"><img alt="npm" src="https://img.shields.io/npm/v/dsh-approve-all.svg"></a>
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
 </p>
 
@@ -19,11 +20,23 @@
 
 ### 安装
 
+**方式一：从 npm 安装（推荐）**
+
 ```sh
 dsh plugin --profile <你的 profile 名> add dsh-approve-all
 ```
 
-或在 Web UI 的 **插件 → 添加插件** 里输入包名 `dsh-approve-all`，装好后重启 DSH。
+这会装上 npm 上的最新版 `dsh-approve-all`。装好后重启 DSH 生效。
+
+**方式二：Web UI**
+
+打开 **插件 → 添加插件**，输入包名 `dsh-approve-all`，安装后重启 DSH。
+
+**方式三：指定版本**
+
+```sh
+dsh plugin --profile <你的 profile 名> add dsh-approve-all@0.3.0
+```
 
 ### 用法
 
@@ -61,11 +74,23 @@ dsh plugin --profile <你的 profile 名> add dsh-approve-all
 
 ### Installation
 
+**Option 1: install from npm (recommended)**
+
 ```sh
 dsh plugin --profile <your-profile-name> add dsh-approve-all
 ```
 
-Or open **Plugins → Add plugin** in the Web UI and enter the package name `dsh-approve-all`, then restart DSH.
+This installs the latest `dsh-approve-all` from npm. Restart DSH afterwards for it to take effect.
+
+**Option 2: Web UI**
+
+Open **Plugins → Add plugin**, enter the package name `dsh-approve-all`, install, then restart DSH.
+
+**Option 3: pin a version**
+
+```sh
+dsh plugin --profile <your-profile-name> add dsh-approve-all@0.3.0
+```
 
 ### Usage
 
