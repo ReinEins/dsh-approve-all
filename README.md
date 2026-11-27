@@ -18,25 +18,9 @@
 
 > DeepSeek Harness 插件：给单个会话加「全部同意」开关，开启后该会话的审批请求自动放行。
 
-### 安装
-
-**方式一：从 npm 安装（推荐）**
-
-```sh
-dsh plugin --profile <你的 profile 名> add dsh-approve-all
-```
-
-这会装上 npm 上的最新版 `dsh-approve-all`。装好后重启 DSH 生效。
-
-**方式二：Web UI**
+### 安装方式
 
 打开 **插件 → 添加插件**，输入包名 `dsh-approve-all`，安装后重启 DSH。
-
-**方式三：指定版本**
-
-```sh
-dsh plugin --profile <你的 profile 名> add dsh-approve-all@0.3.0
-```
 
 ### 用法
 
