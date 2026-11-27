@@ -1,4 +1,4 @@
-﻿<h1 align="center">dsh-approve-all · 全部同意</h1>
+<h1 align="center">dsh-approve-all · 全部同意</h1>
 
 <p align="center">
   <a href="README.md"><img alt="中文" src="https://img.shields.io/badge/%E4%B8%AD%E6%96%87-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-d73a49?style=for-the-badge"></a>
