@@ -31,15 +31,15 @@ dsh plugin --profile <你的 profile 名> add /绝对路径/dsh-approve-all
 - 状态只在内存里，**应用关掉就回到关闭**；也不会写进会话日志。
 - 只影响**当前会话**。
 
-## 它拦得住什么、拦不住什么
+## 不同情况下的效果
 
 | 情况 | 开着「全部同意」时 |
 |---|---|
 | 沙箱提权审批（`sandbox_permissions`） | 自动 `allowed-once` |
 | 实验性 Auto review 的**拒绝**转入审批（`ask` 策略） | 自动 `allowed-once` |
-| Auto review 的**失败**（`AUTO_REVIEW_FAILED`，形状不合/超时/413） | **管不到**：它在进入审批之前就失败了，工具 body 从不执行 |
-| 会话审批策略为 `never` | **管不到**：`dsh-user-approval` 在派发任何 answerer 之前就把 `never` 判成 `rejected` |
-| 子代理（in-process）会话 | **管不到**：子代理固定 `never` |
+| Auto review 的**失败**（`AUTO_REVIEW_FAILED`，形状不合/超时/413） | **无效**：它在进入审批之前就失败了 |
+| 会话审批策略为 `never` | **无效** |
+| 子代理会话 | **无效**：子代理固定 `never` |
 
 ## 卸载
 
