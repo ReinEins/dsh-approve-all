@@ -1,10 +1,23 @@
-# dsh全部同意 · dsh-approve-all
+<h1 align="center">dsh全部同意 · dsh-approve-all</h1>
+
+<p align="center">
+  <a href="#zh"><img alt="中文" src="https://img.shields.io/badge/%E4%B8%AD%E6%96%87-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-d73a49?style=for-the-badge"></a>
+  <a href="#en"><img alt="English" src="https://img.shields.io/badge/English-English-0366d6?style=for-the-badge"></a>
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
+</p>
+
+---
+
+<a id="zh"></a>
+
+## 中文
 
 > DeepSeek Harness 插件：给单个会话加「全部同意」开关，开启后该会话的审批请求自动放行。
 
-[![license](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
-
-## 安装
+### 安装
 
 ```sh
 dsh plugin --profile <你的 profile 名> add dsh-approve-all
@@ -12,7 +25,7 @@ dsh plugin --profile <你的 profile 名> add dsh-approve-all
 
 或在 Web UI 的 **插件 → 添加插件** 里输入包名 `dsh-approve-all`，装好后重启 DSH。
 
-## 用法
+### 用法
 
 给**单个会话**加一个「全部同意」开关：开着的时候，这个会话里凡是需要审批的动作都不再弹卡片，直接按 `allowed-once` 放行。
 
@@ -24,7 +37,7 @@ dsh plugin --profile <你的 profile 名> add dsh-approve-all
 - 状态只在内存里，**应用关掉就回到关闭**；也不会写进会话日志。
 - 只影响**当前会话**。
 
-## 不同情况下的效果
+### 不同情况下的效果
 
 | 情况 | 开着「全部同意」时 |
 |---|---|
@@ -34,6 +47,48 @@ dsh plugin --profile <你的 profile 名> add dsh-approve-all
 | 会话审批策略为 `never` | **无效** |
 | 子代理会话 | **无效**：子代理固定 `never` |
 
-## 卸载
+### 卸载
 
 插件页禁用或移除 `dsh-approve-all` 即可；内存里的开关随进程消失。
+
+---
+
+<a id="en"></a>
+
+## English
+
+> A DeepSeek Harness plugin that adds an "approve all" switch to a single Session: while it is on, every approval request in that Session is answered automatically.
+
+### Installation
+
+```sh
+dsh plugin --profile <your-profile-name> add dsh-approve-all
+```
+
+Or open **Plugins → Add plugin** in the Web UI and enter the package name `dsh-approve-all`, then restart DSH.
+
+### Usage
+
+Adds an "approve all" switch to **one Session**: while it is on, any action in that Session that would otherwise prompt for approval no longer shows a card — it is answered `allowed-once` straight away.
+
+- The switch sits on the **left of the conversation input toolbar** and has **two segments**:
+  - Left segment `● 全部同意` (`● Approve All`) — toggles the switch itself (shows the state; when on, the dot turns brand-colored and the background deepens to a lighter layer).
+  - Right segment `已通过 N ▸` (`N approved ▸`) — opens the detail panel (close with Esc or by clicking the backdrop), listing every auto-approved request: time, tool name, reason.
+- The detail panel also has "Clear records". Clearing **only clears the records; it does not touch the switch**.
+- N and the records both survive turning the switch off (turn it back on and the count keeps accumulating); they reset when the application restarts. Each Session keeps at most 60 entries (the oldest are dropped).
+- The state lives in memory only: **closing the application returns the switch to off**, and nothing is written to the Session log.
+- It only affects the **current Session**.
+
+### Behavior in different cases
+
+| Case | While "Approve All" is on |
+|---|---|
+| Sandbox escalation approval (`sandbox_permissions`) | Auto-approved |
+| Experimental Auto review's **rejection** escalated to approval (`ask` policy) | Auto-approved |
+| Auto review **failure** (`AUTO_REVIEW_FAILED`: malformed shape / timeout / 413) | **No effect**: it fails before it ever reaches the approval step |
+| The Session's approval policy is `never` | **No effect** |
+| Subagent Sessions | **No effect**: subagents are always `never` |
+
+### Uninstall
+
+Disable or remove `dsh-approve-all` on the Plugins page; the in-memory switch disappears with the process.
