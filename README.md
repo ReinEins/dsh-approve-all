@@ -12,13 +12,6 @@ dsh plugin --profile <你的 profile 名> add dsh-approve-all
 
 或在 Web UI 的 **插件 → 添加插件** 里输入包名 `dsh-approve-all`，装好后重启 DSH。
 
-从源码装：
-
-```sh
-git clone https://github.com/ReinEins/dsh-approve-all.git
-dsh plugin --profile <你的 profile 名> add /绝对路径/dsh-approve-all
-```
-
 ## 用法
 
 给**单个会话**加一个「全部同意」开关：开着的时候，这个会话里凡是需要审批的动作都不再弹卡片，直接按 `allowed-once` 放行。
@@ -35,8 +28,8 @@ dsh plugin --profile <你的 profile 名> add /绝对路径/dsh-approve-all
 
 | 情况 | 开着「全部同意」时 |
 |---|---|
-| 沙箱提权审批（`sandbox_permissions`） | 自动 `allowed-once` |
-| 实验性 Auto review 的**拒绝**转入审批（`ask` 策略） | 自动 `allowed-once` |
+| 沙箱提权审批（`sandbox_permissions`） | 自动同意 |
+| 实验性 Auto review 的**拒绝**转入审批（`ask` 策略） | 自动同意 |
 | Auto review 的**失败**（`AUTO_REVIEW_FAILED`，形状不合/超时/413） | **无效**：它在进入审批之前就失败了 |
 | 会话审批策略为 `never` | **无效** |
 | 子代理会话 | **无效**：子代理固定 `never` |
