@@ -1,6 +1,6 @@
 {
   "meta": {
     "title": "Approve All",
-    "description": "Adds a per-Session blanket-approval switch: while it is on, every approval request in that Session is answered allowed-once instead of prompting. Resets when the application closes."
+    "description": "Adds a per-Session blanket-approval switch: while it is on, every approval request in that Session is answered allowed-once instead of prompting. Three tiers: off / this run (memory) / remember (written to disk, survives a restart, and lasts 12 hours, 24 hours, or until revoked). The gear on the right of the chip holds the lifetime and switch-style settings."
   }
 }

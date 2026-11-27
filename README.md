@@ -1,8 +1,8 @@
-<h1 align="center">dsh全部同意 · dsh-approve-all</h1>
+﻿<h1 align="center">dsh-approve-all · 全部同意</h1>
 
 <p align="center">
-  <a href="#zh"><img alt="中文" src="https://img.shields.io/badge/%E4%B8%AD%E6%96%87-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-d73a49?style=for-the-badge"></a>
-  <a href="#en"><img alt="English" src="https://img.shields.io/badge/English-English-0366d6?style=for-the-badge"></a>
+  <a href="README.md"><img alt="中文" src="https://img.shields.io/badge/%E4%B8%AD%E6%96%87-%E7%AE%80%E4%BD%93%E4%B8%AD%E6%96%87-d73a49?style=for-the-badge"></a>
+  <a href="README.en.md"><img alt="English" src="https://img.shields.io/badge/English-English-0366d6?style=for-the-badge"></a>
 </p>
 
 <p align="center">
@@ -10,110 +10,161 @@
   <a href="LICENSE"><img alt="license" src="https://img.shields.io/badge/license-MIT-blue.svg"></a>
 </p>
 
----
+> 给 DeepSeek Harness 的**单个会话**加一个「全部同意」开关：开着的时候，这个会话里的审批请求不再弹卡片等人点，而是直接放行。
 
-<a id="zh"></a>
+长任务最容易被审批打断：一个 `write`、一次网络访问、一次沙箱提权，都要停下来等你点一下。人在场时这是安全阀，不在场时它就是中断。这个插件把「这一次会话我信任它」变成一个开关，同时保证这份信任**有范围、有期限、能撤销**。
 
-## 中文
-
-> DeepSeek Harness 插件：给单个会话加「全部同意」开关，开启后该会话的审批请求自动放行。
-
-### 安装
-
-**方式一：从 npm 安装（推荐）**
-
-```sh
-dsh plugin --profile <你的 profile 名> add dsh-approve-all
+```
+输入框工具行：[● 全部同意] [已通过 12 ▸] [⚙]
 ```
 
-这会装上 npm 上的最新版 `dsh-approve-all`。装好后重启 DSH 生效。
-
-**方式二：Web UI**
-
-打开 **插件 → 添加插件**，输入包名 `dsh-approve-all`，安装后重启 DSH。
-
-**方式三：指定版本**
+## 安装
 
 ```sh
-dsh plugin --profile <你的 profile 名> add dsh-approve-all@0.3.0
+dsh plugin --profile <profile 名> add dsh-approve-all
 ```
 
-### 用法
+也可以打开 **插件 → 添加插件**，输入包名 `dsh-approve-all`。
 
-给**单个会话**加一个「全部同意」开关：开着的时候，这个会话里凡是需要审批的动作都不再弹卡片，直接按 `allowed-once` 放行。
+装完**完全退出 DSH 再启动**：宿主侧和页面侧是两套加载机制，刷新页面只换掉页面这一半。
 
-- 开关在**输入框工具行左侧**，是**两段**的：
-  - 左段 `● 全部同意` → 切换开关本身（反映状态；开时圆点变品牌色、底色变浅层）。
-  - 右段 `已通过 N ▸` → 打开明细面板（Esc / 点背景关闭），列出每条被自动放行的请求：时间、工具名、原因。
-- 明细里还有「清空记录」。清空**只清记录，不动开关**。
-- N 与记录都保留在关掉开关之后（再打开继续累加）；应用重启后归零。每条会话最多留 60 条（超出丢最旧的）。
-- 状态只在内存里，**应用关掉就回到关闭**；也不会写进会话日志。
-- 只影响**当前会话**。
+需要 DSH `>=0.2.0-rc.2 <0.3.0-0`（在 0.2.2-rc.5 上测试）。
 
-### 不同情况下的效果
+## 三档
+
+| 档位 | 生效范围 | 写磁盘 | 失效时机 |
+|---|---|---|---|
+| 关闭 | 不自动放行，照常逐条询问 | 不写 | — |
+| 仅本次运行 | 本进程内的本会话 | 不写 | 应用关闭 |
+| 记住 | 本会话，重启后仍有效 | `grants.json` | 期限到，或手动撤销 |
+
+三档分别落在三种不同的持久化层上，不是同一个开关的三个标签。
+
+「记住」又分三种期限：**12 小时 / 24 小时 / 长久（直到撤销）**，默认 24 小时。
+
+芯片左侧用**形状**区分档位，不只靠颜色：空心圈 = 关闭，实心圆点 = 仅本次运行，实心方块 = 记住。
+
+**「记住」是按会话记住的**：回到同一个会话仍然免审批，新开的会话照常询问。它不是全局默认值——那是另一个更大的决定，不该由一次点击替你做出。
+
+## 三个按钮
+
+| 段 | 点击后 |
+|---|---|
+| `● 全部同意` | 切换开关；具体做什么取决于你选的**切换方式**，见下 |
+| `已通过 N ▸` | 打开明细面板：这一会话到底放行了哪些请求 |
+| `⚙` | 打开设置 |
+
+三段是三个独立按钮：「断电」「看它干了什么」「改规矩」。合成一个命中区，就没法在读数字的时候不断电，也没法在改设置的时候先断电。
+
+## 设置
+
+设置是**全局的**，对所有会话生效，只有两项。
+
+### 1. 记住的会话免审批多久
+
+12 小时 / 24 小时 / 长久（直到撤销），默认 24 小时。
+
+期限在**创建授权的那一刻**固定。之后改这个设置，已经记住的会话保留原期限——不会被突然延长，也不会被突然缩短。想换期限，就重新选一次「记住」。
+
+选「长久」就没有自动失效，只剩手动撤销。所以面板底部有「记住的会话」列表：每一个仍生效的会话都在里面，可以逐个撤销或全部撤销。这一栏是「记住」档的必需配套——否则撤销的唯一办法是打开那个会话本身，而那恰恰可能是你已经忘掉的会话。
+
+### 2. 怎么切换档位
+
+| 方式 | 左段点击做什么 | 代价 |
+|---|---|---|
+| 面板顶部（默认） | 只在「关闭 ↔ 仅本次运行」之间切换 | 写磁盘必须走面板，一次误点不会落盘 |
+| 点按钮循环 | 关闭 → 仅本次运行 → 记住 → 关闭 | 离写磁盘只有一次点击 |
+| 点按钮弹菜单 | 弹出三个档位的小菜单（往上展开，因为芯片贴着窗口底部） | 两次点击，但三个档位一次看清 |
+
+循环和菜单两种方式下，左段的文字**就是当前档位**（`关闭` / `仅本次运行` / `记住 · 24 小时`）。一个在不同状态下意思不同的按钮，比一个长一点的词更糟。
+
+默认方式下左段文字不变，永远是「全部同意」：状态看左侧标记形状和鼠标悬停的说明。此时如果当前是「记住」，点一下会**直接关闭**，而不是悄悄降级成内存档——降级会让「它到底还记不记得」变得难以判断。
+
+## 明细面板
+
+- 列出本会话每条被自动放行的请求：时间、工具名、原因（请求带 `displayReason` 时按当前界面语言显示）。
+- 每个会话最多留 60 条，超出丢最旧的。
+- 「清空记录」只清记录和计数，**不动档位**。
+- 底部「记住的会话」：到期时间或「直到撤销」，逐个撤销 + 全部撤销。
+
+**记录跟着档位走**：只存在内存里的授权，它的同意记录也只在内存里；选了「记住」，记录才跟着一起写进磁盘。一个不该留痕的临时授权不会在磁盘上留下日记。
+
+## 能放行什么，不能放行什么
 
 | 情况 | 开着「全部同意」时 |
 |---|---|
 | 沙箱提权审批（`sandbox_permissions`） | 自动同意 |
 | 实验性 Auto review 的**拒绝**转入审批（`ask` 策略） | 自动同意 |
-| Auto review 的**失败**（`AUTO_REVIEW_FAILED`，形状不合/超时/413） | **无效**：它在进入审批之前就失败了 |
-| 会话审批策略为 `never` | **无效** |
+| Auto review 的**失败**（`AUTO_REVIEW_FAILED`：输出形状不合 / 超时 / 413） | **无效**：它在进入审批之前就失败了 |
+| 会话审批策略为 `never` | **无效**：`never` 在下发审批事件之前就已经决定 |
 | 子代理会话 | **无效**：子代理固定 `never` |
 
-### 卸载
+第三行值得单独说：Auto review 的失败不是「被拒绝」，而是**审查本身没跑成**。它不会走到审批这一步，所以这个开关救不了它。长任务卡住时先分清是「在等审批」还是「审查失败」，两者的解法不同。
 
-插件页禁用或移除 `dsh-approve-all` 即可；内存里的开关随进程消失。
+## 安全边界
 
----
+打开这个开关意味着：**那个会话可以在不询问的情况下写工作区之外的路径**，也能做沙箱允许的一切。它不改变沙箱边界，只改变「要不要问」。
 
-<a id="en"></a>
+- 授权是**按会话**的，不跨会话传染。
+- 有期限（默认 24 小时），可随时撤销，撤销路径独立于「打开那个会话」。
+- 持久化只在「记住」档发生；前两档随进程消失。
+- 每次自动放行都记进明细：谁放的、什么时候放的、什么工具，都能回看。
 
-## English
+## 配置
 
-> A DeepSeek Harness plugin that adds an "approve all" switch to a single Session: while it is on, every approval request in that Session is answered automatically.
+设置用界面改，存在 `grants.json` 里。profile 的 config 只决定**第一次运行**（文件还不存在时）的默认值：
 
-### Installation
-
-**Option 1: install from npm (recommended)**
-
-```sh
-dsh plugin --profile <your-profile-name> add dsh-approve-all
+```yaml
+- id: approve-all
+  name: 'dsh-approve-all'
+  config:
+    defaultLifetime: 24h    # 12h | 24h | forever
+    defaultSwitch: panel    # panel | cycle | menu
 ```
 
-This installs the latest `dsh-approve-all` from npm. Restart DSH afterwards for it to take effect.
+`grants.json` 里已有的值优先。config 不会覆盖用户选过的东西——否则一次 profile 调整就会悄悄改掉一盘已经生效的授权。
 
-**Option 2: Web UI**
+## 数据文件
 
-Open **Plugins → Add plugin**, enter the package name `dsh-approve-all`, install, then restart DSH.
+`<DSH_HOME>/approve-all/grants.json`，写同目录临时文件再 `rename`（Windows 上也是原子的，不会读到半个文件）。
 
-**Option 3: pin a version**
-
-```sh
-dsh plugin --profile <your-profile-name> add dsh-approve-all@0.3.0
+```json
+{
+  "version": 2,
+  "settings": { "lifetime": "24h", "switchUi": "panel" },
+  "grants": {
+    "<sessionId>": {
+      "mode": "persist",
+      "since": 1733000000000,
+      "until": null,
+      "approved": 3,
+      "entries": [
+        { "at": 1733000100000, "tool": "write", "display": { "en": "Write outside the workspace", "zh": "写工作区之外" } }
+      ]
+    }
+  }
+}
 ```
 
-### Usage
+`until: null` 表示长久有效。版本 1 的文件（没有 `settings`、`until` 是数字）仍能读。
 
-Adds an "approve all" switch to **one Session**: while it is on, any action in that Session that would otherwise prompt for approval no longer shows a card — it is answered `allowed-once` straight away.
+## 开发
 
-- The switch sits on the **left of the conversation input toolbar** and has **two segments**:
-  - Left segment `● 全部同意` (`● Approve All`) — toggles the switch itself (shows the state; when on, the dot turns brand-colored and the background deepens to a lighter layer).
-  - Right segment `已通过 N ▸` (`N approved ▸`) — opens the detail panel (close with Esc or by clicking the backdrop), listing every auto-approved request: time, tool name, reason.
-- The detail panel also has "Clear records". Clearing **only clears the records; it does not touch the switch**.
-- N and the records both survive turning the switch off (turn it back on and the count keeps accumulating); they reset when the application restarts. Each Session keeps at most 60 entries (the oldest are dropped).
-- The state lives in memory only: **closing the application returns the switch to off**, and nothing is written to the Session log.
-- It only affects the **current Session**.
+改了代码之后，两半的生效方式不同：
 
-### Behavior in different cases
-
-| Case | While "Approve All" is on |
+| 改了哪一半 | 生效方式 |
 |---|---|
-| Sandbox escalation approval (`sandbox_permissions`) | Auto-approved |
-| Experimental Auto review's **rejection** escalated to approval (`ask` policy) | Auto-approved |
-| Auto review **failure** (`AUTO_REVIEW_FAILED`: malformed shape / timeout / 413) | **No effect**: it fails before it ever reaches the approval step |
-| The Session's approval policy is `never` | **No effect** |
-| Subagent Sessions | **No effect**: subagents are always `never` |
+| 宿主侧（`index.js` / `store.js` / `disk.js` / `channel.js`） | profile 重新组合 |
+| 页面侧（`client.js`） | 刷新页面 |
 
-### Uninstall
+本机的 `hmr` 行是 `root: []`（不监视任何源码根），改文件既不会热重载宿主，也不会热重载页面。
 
-Disable or remove `dsh-approve-all` on the Plugins page; the in-memory switch disappears with the process.
+宿主是旧版本时页面不会装作一切正常：它看到协议号偏低，会直接提示「宿主侧还是旧版本，请重启」——而不是渲染一个看起来健康的空列表。
+
+## 卸载
+
+插件页禁用或移除 `dsh-approve-all`。内存档随进程消失；「记住」档的残留记录在 `<DSH_HOME>/approve-all/grants.json`，可以先在面板里「全部撤销」，也可以直接删文件。
+
+## 许可
+
+MIT

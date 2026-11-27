@@ -1,5 +1,14 @@
 # The row is inserted by the bundle; `config` is read by `apply(ctx, config)`.
-# Nothing is configurable today: the switch is per Session and dies with the process.
+# Uncomment and edit to change the initial defaults (see README.md).
+#
+# Both keys only seed the FIRST run: once the settings view has written a preference to
+# grants.json, that choice is what loads — a config value must never silently override
+# something the user picked.
 - insert:
     - id: approve-all
       name: 'dsh-approve-all'
+      # config:
+      #   # How long a remembered Session stays exempt: 12h | 24h | forever. Default 24h.
+      #   defaultLifetime: 24h
+      #   # How the three tiers are picked: panel | cycle | menu. Default panel.
+      #   defaultSwitch: panel

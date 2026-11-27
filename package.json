@@ -1,6 +1,6 @@
 {
   "name": "dsh-approve-all",
-  "version": "0.3.1",
+  "version": "0.5.0",
   "type": "module",
   "description": "Session-scoped blanket approval for DeepSeek Harness: answer every pending approval request with allowed-once for one Session.",
   "keywords": [
@@ -32,10 +32,12 @@
   "files": [
     "index.js",
     "store.js",
+    "disk.js",
     "channel.js",
     "client.js",
     "cordis.patch.yml",
     "README.md",
+    "README.en.md",
     "LICENSE",
     "locale/*.json",
     "icon.svg"
