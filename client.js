@@ -7,21 +7,23 @@
  *    buttons on purpose — flipping the blanket approval, inspecting what it already approved, and
  *    changing how the thing behaves are three different intents, and one hit target for all of
  *    them makes the count impossible to read.
- *  - `shell.overlay` (root scope), `approve-all.panel`: the log and the tier choice. The overlay
- *    layer sits above every column and outside their scroll containers (the composer is a
- *    containing block for fixed descendants), so the panel is never clipped and never squeezes
- *    the composer row.
- *  - `shell.overlay` (root scope), `approve-all.menu`: the anchored tier popover used when the
- *    user prefers picking the tier straight from the chip.
+ *  - `shell.overlay` (root scope), `approve-all.panel`: two views with one subject each. The log
+ *    lists what was auto-approved in THIS Session; the settings view holds everything that is not
+ *    this Session's own history — how the mode is picked, which mode, how long a remembered grant
+ *    lasts, and the list of remembered Sessions. The overlay layer sits above every column and
+ *    outside their scroll containers (the composer is a containing block for fixed descendants),
+ *    so the panel is never clipped and never squeezes the composer row.
+ *  - `shell.overlay` (root scope), `approve-all.menu`: the anchored mode popover used when the
+ *    user prefers picking the mode straight from the chip.
  *
  * The shipped approval card is a `factory` (`conversation.approval.card`, registrant WC), not a
  * slot, so nothing can be injected INSIDE that card without replacing shipped UI. The composer
  * tool row is the closest seat that is always visible in the Session the switch belongs to.
  *
  * Two preferences live in the settings view: how long a remembered grant lasts (12 h / 24 h /
- * until revoked, default 24 h) and how the three tiers are picked (panel / click cycle / click
+ * until revoked, default 24 h) and how the three modes are picked (panel / click cycle / click
  * menu, default panel). Both belong to the user, not to one Session, so they persist with the
- * grants — while the log stays with the tier: a process-local grant is never written to disk.
+ * grants — while the log follows the mode: a process-local grant is never written to disk.
  */
 
 window.__ModuleLoader__.load({
@@ -102,16 +104,6 @@ window.__ModuleLoader__.load({
         empty: 'Nothing has been auto-approved in this Session yet.',
         clear: 'Clear the log',
         cleared: 'Log cleared',
-        tierTitle: 'When this Session asks for approval',
-        modeOff: 'Off',
-        modeMemory: 'This run',
-        modePersist: 'Remember',
-        modePersistNamed: 'Remember · {life}',
-        modePersistAria: 'Remember this Session: stays exempt after a restart until {time}',
-        tierOffHint: 'Every request asks as usual.',
-        tierMemoryHint: 'Auto-approved until the application closes. Nothing is written to disk.',
-        tierPersistHint: 'Auto-approved across restarts until {time}. Turning the switch off revokes it immediately.',
-        tierPersistHintForever: 'Auto-approved across restarts until you revoke it. Turning the switch off revokes it immediately.',
         rememberedTitle: 'Remembered Sessions',
         rememberedEmpty: 'No Session is remembered across restarts.',
         rememberedUntil: 'until {time}',
@@ -123,34 +115,43 @@ window.__ModuleLoader__.load({
         footerMemory: 'Process-local: the switch and the log disappear when the application closes.',
         footerPersist: 'Remembered until {time}: written to grants.json under DSH_HOME, with its log.',
         footerPersistForever: 'Remembered until revoked: written to grants.json under DSH_HOME, with its log.',
-        recordTierNote: 'The log follows the tier: a "this run" grant never touches the disk.',
         noReason: 'no reason given',
         channelDown: 'The Host channel is unreachable, so the switch cannot be read.',
         staleHost: 'The Host half is still running an older build (protocol {have}, this page needs {want}). Restart DeepSeek Harness — a page refresh only reloads the page half.',
         settingsTitle: 'Settings',
-        settingsSub: 'These apply to every Session.',
-        lifeTitle: 'How long a remembered Session stays exempt',
+        settingsSub: 'The switch style and the lifetime apply to every Session; the mode changes only this one.',
+        lifeTitle: 'Remember a Session for how long',
         life12h: '12 hours',
         life24h: '24 hours',
         lifeForever: 'Until revoked',
         life12hHint: 'A remembered grant ends by itself half a day later.',
         life24hHint: 'A remembered grant ends by itself one day later. The default.',
         lifeForeverHint: 'A remembered grant lasts until you revoke it. It is listed in the panel, so it can be revoked without opening that Session.',
-        lifeHint: 'A new choice applies to Sessions you remember from now on. Grants already remembered keep their own deadline — update them from this panel, or below when several are out of date.',
-        switchTitle: 'How to pick the tier',
+        lifeHint: 'Applies to Sessions you remember from now on. Grants already remembered keep their own deadline. To change one, pick "Remember" again in the section above, or use "Move all" below. Remembered grants and their logs live in grants.json under DSH_HOME.',
+        modeTitle: 'Choose the mode',
+        modeOff: 'Off',
+        modeMemory: 'This run',
+        modePersist: 'Remember',
+        modePersistNamed: 'Remember · {life}',
+        modePersistAria: 'Remember this Session: stays exempt after a restart until {time}',
+        modeOffHint: 'Every request asks as usual.',
+        modeMemoryHint: 'Auto-approved until the application closes. Nothing is written to disk.',
+        modePersistHint: 'Auto-approved across restarts until {time}. Turning the switch off revokes it immediately.',
+        modePersistHintForever: 'Auto-approved across restarts until you revoke it. Turning the switch off revokes it immediately.',
+        modeHint: 'This Session only. A "remember" grant keeps the deadline it was created with.',
+        switchTitle: 'How to pick the mode',
         switchPanel: 'Panel',
         switchCycle: 'Click cycle',
         switchMenu: 'Click menu',
-        switchPanelHint: 'The left segment only turns the switch on and off; the tier is chosen at the top of the panel. Nothing is written to disk without opening the panel first. The default.',
-        switchCycleHint: 'Each click steps off → this run → remember → off, and the segment shows the tier it is in. Remembering is one click away.',
-        switchMenuHint: 'The left segment opens a small menu listing the three tiers.',
-        settingsFooter: 'Written to grants.json under DSH_HOME, next to the remembered grants.',
+        switchPanelHint: 'The left segment only flips between off and this run; to remember the Session, pick it in the settings view, or change this to cycle/menu. The default.',
+        switchCycleHint: 'Each click steps off → this run → remember → off, and the segment shows the mode it is in. Remembering is one click away.',
+        switchMenuHint: 'The left segment opens a small menu listing the three modes.',
         timestampOf: 'Saved',
         staleTitle: 'Still on an older lifetime',
         staleBody: '{n} remembered Session(s) keep a deadline set before this choice.',
         staleApply: 'Move all to {life}',
         staleDone: 'Updated {n}',
-        grantLifeMismatch: 'This Session is remembered with {have}; picking {want} restarts its countdown.',
+        grantLifeMismatch: 'This Session is remembered with {have}; the "Remember · {want}" button restarts its countdown.',
       },
       zh: {
         offLabel: '全部同意',
@@ -179,16 +180,6 @@ window.__ModuleLoader__.load({
         empty: '本会话还没有自动放行过任何审批。',
         clear: '清空记录',
         cleared: '已清空',
-        tierTitle: '本会话需要审批时',
-        modeOff: '关闭',
-        modeMemory: '仅本次运行',
-        modePersist: '记住',
-        modePersistNamed: '记住 · {life}',
-        modePersistAria: '记住本会话：重启后仍免审批，直到 {time}',
-        tierOffHint: '照常逐条询问。',
-        tierMemoryHint: '自动放行，应用关闭即失效，不写磁盘。',
-        tierPersistHint: '自动放行，写进磁盘，重启后仍有效，直到 {time}。关掉开关就立刻撤销。',
-        tierPersistHintForever: '自动放行，写进磁盘，重启后仍有效，直到你撤销。关掉开关就立刻撤销。',
         rememberedTitle: '记住的会话',
         rememberedEmpty: '没有会话被记住。',
         rememberedUntil: '到 {time}',
@@ -200,12 +191,11 @@ window.__ModuleLoader__.load({
         footerMemory: '只存在内存里：应用关闭后开关和记录一起消失。',
         footerPersist: '记住到 {time}：连记录一起写进 DSH_HOME 下的 grants.json。',
         footerPersistForever: '记住到撤销为止：连记录一起写进 DSH_HOME 下的 grants.json。',
-        recordTierNote: '记录跟着档位走：仅本次运行的记录不写磁盘。',
         noReason: '没有给出原因',
         channelDown: '读不到 Host 通道，开关状态无法显示。',
         staleHost: '宿主侧还是旧版本（协议 {have}，这个页面需要 {want}）。请重启 DeepSeek Harness——刷新页面只会换掉页面这一半。',
         settingsTitle: '设置',
-        settingsSub: '对所有会话生效。',
+        settingsSub: '切换方式、期限对所有会话生效；模式只改当前会话。',
         lifeTitle: '记住的会话免审批多久',
         life12h: '12 小时',
         life24h: '24 小时',
@@ -213,21 +203,31 @@ window.__ModuleLoader__.load({
         life12hHint: '记住的授权半天后自动失效。',
         life24hHint: '记住的授权一天后自动失效。默认。',
         lifeForeverHint: '记住的授权一直有效，直到你撤销。它会出现在面板的「记住的会话」里，不用打开那个会话也能撤销。',
-        lifeHint: '对之后选择的「记住」生效；已经记住的会话保留自己的期限。要更新它们：回面板顶部再点一次「记住」，或直接用下面的「全部改为」。',
-        switchTitle: '怎么切换档位',
+        lifeHint: '对之后选择的「记住」生效；已经记住的会话保留自己的期限。要更新期限：回面板上一条再点一次「记住」按钮，或直接用下面的「全部改为」。记住的授权和它的记录都存在 DSH_HOME 下的 grants.json 里。',
+        modeTitle: '选择模式',
+        modeOff: '关闭',
+        modeMemory: '仅本次运行',
+        modePersist: '记住',
+        modePersistNamed: '记住 · {life}',
+        modePersistAria: '记住本会话：重启后仍免审批，直到 {time}',
+        modeOffHint: '照常逐条询问。',
+        modeMemoryHint: '自动放行，应用关闭即失效，不写磁盘。',
+        modePersistHint: '自动放行，写进磁盘，重启后仍有效，直到 {time}。关掉开关就立刻撤销。',
+        modePersistHintForever: '自动放行，写进磁盘，重启后仍有效，直到你撤销。关掉开关就立刻撤销。',
+        modeHint: '只影响这个会话。选「记住」时，期限在那一刻固定。',
+        switchTitle: '怎么切换模式',
         switchPanel: '面板顶部',
         switchCycle: '点按钮循环',
         switchMenu: '点按钮弹菜单',
-        switchPanelHint: '左侧按钮只管开关，档位在面板顶部选。不打开面板就不会写磁盘。默认。',
-        switchCycleHint: '每点一次按 关闭 → 仅本次运行 → 记住 → 关闭 循环，按钮文字就是当前档位。离写磁盘只有一次点击。',
-        switchMenuHint: '左侧按钮弹出三个档位的小菜单。',
-        settingsFooter: '写在 DSH_HOME 下的 grants.json，和记住的授权放在一起。',
+        switchPanelHint: '左侧按钮只在「关闭」和「仅本次运行」之间切换；想记住这个会话，去设置页选「记住」，或者把这里改成循环/弹菜单。默认。',
+        switchCycleHint: '每点一次按 关闭 → 仅本次运行 → 记住 → 关闭 循环，按钮文字就是当前模式。离写磁盘只有一次点击。',
+        switchMenuHint: '左侧按钮弹出三个模式的小菜单。',
         timestampOf: '已保存',
         staleTitle: '仍用旧期限',
         staleBody: '有 {n} 个已记住的会话，用的还是改这次设置之前的期限。',
         staleApply: '全部改为 {life}',
         staleDone: '已更新 {n} 个',
-        grantLifeMismatch: '这个会话记住时用的是 {have}；点 {want} 会从此刻起重算。',
+        grantLifeMismatch: '这个会话记住时用的是 {have}；点「记住 · {want}」按钮会从此刻起重算。',
       },
     }
 
@@ -1279,19 +1279,19 @@ window.__ModuleLoader__.load({
       const hint =
         mode === MODE_PERSIST
           ? state.forever === true
-            ? translate('tierPersistHintForever')
-            : translate('tierPersistHint', { time: until })
+            ? translate('modePersistHintForever')
+            : translate('modePersistHint', { time: until })
           : mode === MODE_MEMORY
-            ? translate('tierMemoryHint')
-            : translate('tierOffHint')
+            ? translate('modeMemoryHint')
+            : translate('modeOffHint')
 
       const tierChooser = chooser([
-        { key: 'tier-off', label: translate('modeOff'), title: translate('tierOffHint'), selected: mode === MODE_OFF, disabled: tierBusy, onPick: () => void pick(MODE_OFF) },
-        { key: 'tier-memory', label: translate('modeMemory'), title: translate('tierMemoryHint'), selected: mode === MODE_MEMORY, disabled: tierBusy, onPick: () => void pick(MODE_MEMORY) },
+        { key: 'tier-off', label: translate('modeOff'), title: translate('modeOffHint'), selected: mode === MODE_OFF, disabled: tierBusy, onPick: () => void pick(MODE_OFF) },
+        { key: 'tier-memory', label: translate('modeMemory'), title: translate('modeMemoryHint'), selected: mode === MODE_MEMORY, disabled: tierBusy, onPick: () => void pick(MODE_MEMORY) },
         {
           key: 'tier-persist',
           label: persistLabel(),
-          title: state.forever === true ? translate('tierPersistHintForever') : translate('tierPersistHint', { time: until }),
+          title: state.forever === true ? translate('modePersistHintForever') : translate('modePersistHint', { time: until }),
           selected: mode === MODE_PERSIST,
           disabled: tierBusy,
           onPick: () => void pick(MODE_PERSIST),
@@ -1327,30 +1327,14 @@ window.__ModuleLoader__.load({
         )
       })
 
-      /* The settings view is deliberately short: two three-way choices, each with the sentence
-         that explains the trade-off. Nothing here is per-Session, so nothing here needs a Session
-         to be open beyond the polling that feeds `settings`. */
+      /* The settings view is the only place that changes anything durable, and it is ordered the
+         way the choice is actually made: first HOW the mode is picked, then WHICH mode, then how
+         long a remembered grant lasts. Everything that is not this Session's own request log
+         lives here, so the log page never mixes two subjects. */
       const settingsBody = () =>
         h(
           'div',
           { className: 'dsh-approve-all-fields' },
-          h(
-            'div',
-            { className: 'dsh-approve-all-field' },
-            h('div', { className: 'dsh-approve-all-field-title' }, translate('lifeTitle')),
-            chooser(
-              settings.lifetimes.map((row) => ({
-                key: `life-${row.id}`,
-                label: lifetimeLabelOf(row.id),
-                title:
-                  row.id === '12h' ? translate('life12hHint') : row.id === '24h' ? translate('life24hHint') : translate('lifeForeverHint'),
-                selected: settings.lifetime === row.id,
-                disabled: tierBusy,
-                onPick: () => void prefer({ lifetime: row.id }),
-              })),
-            ),
-            h('div', { className: 'dsh-approve-all-hint' }, translate('lifeHint')),
-          ),
           h(
             'div',
             { className: 'dsh-approve-all-field' },
@@ -1376,8 +1360,34 @@ window.__ModuleLoader__.load({
                   : translate('switchPanelHint'),
             ),
           ),
+          h(
+            'div',
+            { className: 'dsh-approve-all-field' },
+            h('div', { className: 'dsh-approve-all-field-title' }, translate('modeTitle')),
+            tierChooser,
+            h('div', { className: 'dsh-approve-all-hint' }, hint),
+            mismatch === undefined ? null : h('div', { className: 'dsh-approve-all-hint dsh-approve-all-warn' }, mismatch),
+            h('div', { className: 'dsh-approve-all-hint' }, translate('modeHint')),
+          ),
+          h(
+            'div',
+            { className: 'dsh-approve-all-field' },
+            h('div', { className: 'dsh-approve-all-field-title' }, translate('lifeTitle')),
+            chooser(
+              settings.lifetimes.map((row) => ({
+                key: `life-${row.id}`,
+                label: lifetimeLabelOf(row.id),
+                title:
+                  row.id === '12h' ? translate('life12hHint') : row.id === '24h' ? translate('life24hHint') : translate('lifeForeverHint'),
+                selected: settings.lifetime === row.id,
+                disabled: tierBusy,
+                onPick: () => void prefer({ lifetime: row.id }),
+              })),
+            ),
+            h('div', { className: 'dsh-approve-all-hint' }, translate('lifeHint')),
+          ),
           /* Only ever present when some remembered grant was created under a different lifetime.
-             Rendered here rather than in the list because this is the view that changed the
+             Rendered here rather than in the log because this is the view that changed the
              preference, so it is also the view that owes the user the consequence. */
           stale.length === 0
             ? null
@@ -1392,20 +1402,8 @@ window.__ModuleLoader__.load({
                   translate('staleApply', { life: lifetime }),
                 ),
               ),
-        )
-
-      const listBody = () =>
-        h(
-          React.Fragment,
-          null,
-          tierChooser,
-          h('div', { className: 'dsh-approve-all-hint' }, hint),
-          mismatch === undefined ? null : h('div', { className: 'dsh-approve-all-hint dsh-approve-all-warn' }, mismatch),
-          h(
-            'div',
-            { className: 'dsh-approve-all-list' },
-            rows.length === 0 ? h('div', { className: 'dsh-approve-all-empty' }, translate('empty')) : rows,
-          ),
+          /* Revoking a grant means reaching a Session one may not remember opening, so the list
+             belongs next to the lifetime that created those grants. */
           h(
             'div',
             { className: 'dsh-approve-all-section' },
@@ -1421,6 +1419,20 @@ window.__ModuleLoader__.load({
               ),
             ),
             persisted.length === 0 ? h('div', { className: 'dsh-approve-all-empty' }, translate('rememberedEmpty')) : rememberRows,
+          ),
+        )
+
+      /* The log page answers exactly one question: what has been auto-approved in THIS Session.
+         The mode is reported by the chip, so repeating the chooser here would mix a per-Session
+         setting with a history list in the same column. */
+      const listBody = () =>
+        h(
+          React.Fragment,
+          null,
+          h(
+            'div',
+            { className: 'dsh-approve-all-list' },
+            rows.length === 0 ? h('div', { className: 'dsh-approve-all-empty' }, translate('empty')) : rows,
           ),
         )
 
@@ -1453,27 +1465,28 @@ window.__ModuleLoader__.load({
               view === 'settings' ? translate('settingsSub') : translate('panelCount', { n: entries.length }),
             ),
             h('span', { className: 'dsh-approve-all-spacer' }),
-            view === 'settings'
-              ? h(
-                  'button',
-                  {
-                    type: 'button',
-                    className: 'dsh-approve-all-btn',
-                    onClick: () => patchPanel({ view: 'list' }),
-                  },
-                  translate('panelTitle'),
-                )
-              : h(
-                  'button',
-                  {
-                    type: 'button',
-                    className: 'dsh-approve-all-icon',
-                    title: translate('refresh'),
-                    'aria-label': translate('refresh'),
-                    onClick: () => void read(sessionId).then(() => schedule(sessionId)),
-                  },
-                  '↻',
-                ),
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'dsh-approve-all-icon',
+                title: translate('refresh'),
+                'aria-label': translate('refresh'),
+                onClick: () => void read(sessionId).then(() => schedule(sessionId)),
+              },
+              '↻',
+            ),
+            /* One button, two directions: each view offers the other by name, so neither view is
+               a dead end and the header never carries a control that does nothing. */
+            h(
+              'button',
+              {
+                type: 'button',
+                className: 'dsh-approve-all-btn',
+                onClick: () => patchPanel({ view: view === 'settings' ? 'list' : 'settings' }),
+              },
+              view === 'settings' ? translate('panelTitle') : translate('settings'),
+            ),
             h(
               'button',
               {
@@ -1487,31 +1500,37 @@ window.__ModuleLoader__.load({
             ),
           ),
           view === 'settings' ? settingsBody() : listBody(),
-          h(
-            'div',
-            { className: 'dsh-approve-all-foot' },
-            view === 'settings'
-              ? h('span', null, translate('settingsFooter'))
-              : h(
-                  'button',
-                  { type: 'button', className: 'dsh-approve-all-btn', disabled: busy, onClick: () => void clear() },
-                  translate('clear'),
-                ),
-            error === undefined ? null : h('span', { className: 'dsh-approve-all-err' }, translate('failed', { error })),
-            notice === undefined ? null : h('span', null, notice),
-            h('span', { className: 'dsh-approve-all-spacer' }),
-            h(
-              'span',
-              null,
-              view === 'settings'
-                ? translate('recordTierNote')
-                : mode === MODE_PERSIST
-                  ? state.forever === true
-                    ? translate('footerPersistForever')
-                    : translate('footerPersist', { time: until })
-                  : translate('footerMemory'),
-            ),
-          ),
+          /* The settings view carries no footer line of its own: the two notes that used to sit
+             here (where the file lives, and that a "this run" log never reaches it) repeated what
+             the mode and lifetime sections already say. Only an error or a notice brings the
+             footer back, so an empty bordered strip never shows. */
+          view === 'settings' && error === undefined && notice === undefined
+            ? null
+            : h(
+                'div',
+                { className: 'dsh-approve-all-foot' },
+                view === 'settings'
+                  ? null
+                  : h(
+                      'button',
+                      { type: 'button', className: 'dsh-approve-all-btn', disabled: busy, onClick: () => void clear() },
+                      translate('clear'),
+                    ),
+                error === undefined ? null : h('span', { className: 'dsh-approve-all-err' }, translate('failed', { error })),
+                notice === undefined ? null : h('span', null, notice),
+                view === 'settings' ? null : h('span', { className: 'dsh-approve-all-spacer' }),
+                view === 'settings'
+                  ? null
+                  : h(
+                      'span',
+                      null,
+                      mode === MODE_PERSIST
+                        ? state.forever === true
+                          ? translate('footerPersistForever')
+                          : translate('footerPersist', { time: until })
+                        : translate('footerMemory'),
+                    ),
+              ),
         ),
       )
     }
@@ -1574,9 +1593,9 @@ window.__ModuleLoader__.load({
       }
 
       const items = [
-        { key: 'menu-off', mode: MODE_OFF, label: translate('modeOff'), title: translate('tierOffHint') },
-        { key: 'menu-memory', mode: MODE_MEMORY, label: translate('modeMemory'), title: translate('tierMemoryHint') },
-        { key: 'menu-persist', mode: MODE_PERSIST, label: persistLabel(), title: state.forever === true ? translate('tierPersistHintForever') : translate('tierPersistHint', { time: untilTextOf(state) }) },
+        { key: 'menu-off', mode: MODE_OFF, label: translate('modeOff'), title: translate('modeOffHint') },
+        { key: 'menu-memory', mode: MODE_MEMORY, label: translate('modeMemory'), title: translate('modeMemoryHint') },
+        { key: 'menu-persist', mode: MODE_PERSIST, label: persistLabel(), title: state.forever === true ? translate('modePersistHintForever') : translate('modePersistHint', { time: untilTextOf(state) }) },
       ]
 
       return h(

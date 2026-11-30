@@ -14,9 +14,9 @@
 
 Open **Plugins → Add plugin**, enter the package name `dsh-approve-all`, and restart DSH afterwards.
 
-## Three tiers
+## Three modes
 
-| Tier | Scope | Writes to disk | Expires |
+| Mode | Scope | Writes to disk | Expires |
 |---|---|---|---|
 | Off | nothing is auto-approved; every request asks | no | — |
 | This run | this Session, this process | no | when the application closes |
@@ -24,7 +24,7 @@ Open **Plugins → Add plugin**, enter the package name `dsh-approve-all`, and r
 
 "Remember" comes in three lifetimes: **12 hours / 24 hours / forever (until revoked)**, default 24 hours.
 
-The chip's marker distinguishes the tiers by **shape**: hollow ring = off, filled dot = this run, filled square = remember.
+The chip's marker distinguishes the modes by **shape**: hollow ring = off, filled dot = this run, filled square = remember.
 
 ## Three buttons
 
@@ -36,36 +36,46 @@ The chip's marker distinguishes the tiers by **shape**: hollow ring = off, fille
 
 ## Settings
 
-Settings are **global** and apply to every Session. There are two.
+The settings view is ordered the way the choice is actually made: first **how the mode is picked**, then **which mode**, then **how long a remembered grant lasts**.
 
-### 1. How long a remembered Session stays exempt
+The switch style and the lifetime are **global** and apply to every Session; the mode changes only the current one.
 
-12 hours / 24 hours / forever (until revoked), default 24 hours.
-
-The deadline is fixed **when the grant is created**. Changing this setting later leaves existing grants with the lifetime they were created with. To change it, pick "Remember" again for that Session, or use "Move all to …" while changing the lifetime.
-
-"Forever" has no automatic expiry, only manual revocation. That is why the bottom of the panel lists every Session still exempt, with per-row revoke and revoke-all.
-
-### 2. How to pick a tier
+### 1. How to pick the mode
 
 | Style | What a left-segment click does |
 |---|---|
-| Panel top (default) | only moves between off ↔ this run |
+| Panel (default) | only moves between off ↔ this run |
 | Click cycle | off → this run → remember → off |
 | Click menu | opens a small three-item menu |
 
-In the cycle and menu styles the left segment's text **is** the current tier (`Off` / `This run` / `Remember · 24 hours`).
+In the cycle and menu styles the left segment's text **is** the current mode (`Off` / `This run` / `Remember · 24 hours`).
 
-In the default style the label stays `Approve all` — the state is read from the marker shape and the tooltip. If the current tier is "remember", one click turns it **off**.
+In the default style the label stays `Approve all` — the state is read from the marker shape and the tooltip. If the current mode is "remember", one click turns it **off**.
+
+### 2. Choose the mode
+
+This Session only. A "remember" grant keeps the deadline it was created with; pick "Remember" again in this section to restart it.
+
+### 3. Remember a Session for how long
+
+12 hours / 24 hours / forever (until revoked), default 24 hours.
+
+Applies only to Sessions you remember **from now on**. Grants already remembered keep their own deadline — use "Still on an older lifetime → Move all to X" below to change them all at once.
+
+"Forever" has no automatic expiry, only manual revocation.
+
+### Remembered Sessions
+
+Every Session still exempt is listed here with its deadline or "until revoked", each revocable on its own or all at once. Grants and their logs live in `<DSH_HOME>/approve-all/grants.json`.
 
 ## The detail panel
 
 - Lists every request this Session auto-approved: time, tool name, reason (shown in the active interface language when the request carried a `displayReason`).
 - Each Session keeps at most 60 entries; the oldest are dropped.
 - "Clear the log" clears the log and the count only.
-- The "Remembered Sessions" section at the bottom shows the deadline or "until revoked", with per-row revoke and revoke-all.
+- The button in the top-right corner flips between "Auto-approved requests" and "Settings".
 
-**The log follows the tier**: an in-memory grant keeps its approval log in memory too; only "remember" writes records to disk.
+**The log follows the mode**: an in-memory grant keeps its approval log in memory too; only "remember" writes records to disk.
 
 ## What it can and cannot unblock
 
@@ -79,7 +89,7 @@ In the default style the label stays `Approve all` — the state is read from th
 
 ## Uninstall
 
-Disable or remove `dsh-approve-all` on the Plugins page. The in-memory tier disappears with the process; the "remember" tier leaves records in `<DSH_HOME>/approve-all/grants.json` — use "Revoke all" first, or just delete the file.
+Disable or remove `dsh-approve-all` on the Plugins page. The in-memory mode disappears with the process; the "remember" mode leaves records in `<DSH_HOME>/approve-all/grants.json` — use "Revoke all" in the settings view first, or just delete the file.
 
 ## License
 
