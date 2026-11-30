@@ -36,11 +36,11 @@ The chip's marker distinguishes the modes by **shape**: hollow ring = off, fille
 
 ## Settings
 
-The settings view is ordered the way the choice is actually made: first **how the mode is picked**, then **which mode**, then **how long a remembered grant lasts**.
+The settings view has three sections, in the order the choice is made: first **how to switch**, then **the current mode**, then **how long to remember**.
 
 The switch style and the lifetime are **global** and apply to every Session; the mode changes only the current one.
 
-### 1. How to pick the mode
+### 1. How to switch the mode
 
 | Style | What a left-segment click does |
 |---|---|
@@ -54,26 +54,23 @@ In the default style the label stays `Approve all` — the state is read from th
 
 ### 2. Choose the mode
 
-This Session only. A "remember" grant keeps the deadline it was created with; pick "Remember" again in this section to restart it.
+This Session only. A "remember" grant keeps the deadline it was created with; to change the deadline, pick "Remember" again.
 
-### 3. Remember a Session for how long
+### 3. How long a remembered Session stays exempt
 
 12 hours / 24 hours / forever (until revoked), default 24 hours.
 
-Applies only to Sessions you remember **from now on**. Grants already remembered keep their own deadline — use "Still on an older lifetime → Move all to X" below to change them all at once.
-
-"Forever" has no automatic expiry, only manual revocation.
+Applies only to Sessions you remember **from now on**. Grants already remembered keep their own deadline, or use "Move all" to change them together.
 
 ### Remembered Sessions
 
-Every Session still exempt is listed here with its deadline or "until revoked", each revocable on its own or all at once. Grants and their logs live in `<DSH_HOME>/approve-all/grants.json`.
+Every Session still exempt is listed here with its deadline or "until revoked", each revocable on its own or all at once.
 
 ## The detail panel
 
 - Lists every request this Session auto-approved: time, tool name, reason (shown in the active interface language when the request carried a `displayReason`).
 - Each Session keeps at most 60 entries; the oldest are dropped.
 - "Clear the log" clears the log and the count only.
-- The button in the top-right corner flips between "Auto-approved requests" and "Settings".
 
 **The log follows the mode**: an in-memory grant keeps its approval log in memory too; only "remember" writes records to disk.
 
