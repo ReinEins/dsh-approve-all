@@ -1,6 +1,6 @@
 {
   "name": "dsh-approve-all",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "type": "module",
   "description": "Session-scoped blanket approval for DeepSeek Harness: answer every pending approval request with allowed-once for one Session.",
   "keywords": [
@@ -43,7 +43,7 @@
     "icon.svg"
   ],
   "engines": {
-    "dsh": ">=0.2.0-rc.2 <0.3.0-0"
+    "dsh": ">=0.2.0-rc.2 <0.4.0-0"
   },
   "dsh": {
     "bundle": {
@@ -57,7 +57,7 @@
       ]
     },
     "engines": {
-      "dsh": ">=0.2.0-rc.2 <0.3.0-0"
+      "dsh": ">=0.2.0-rc.2 <0.4.0-0"
     }
   }
 }
