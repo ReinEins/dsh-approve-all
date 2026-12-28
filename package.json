@@ -1,6 +1,6 @@
 {
   "name": "dsh-approve-all",
-  "version": "0.7.3",
+  "version": "0.7.4",
   "type": "module",
   "description": "Session-scoped blanket approval for DeepSeek Harness: answer every pending approval request with allowed-once for one Session.",
   "keywords": [
@@ -42,6 +42,9 @@
     "locale/*.json",
     "icon.svg"
   ],
+  "engines": {
+    "dsh": ">=0.2.0-0"
+  },
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
@@ -52,6 +55,9 @@
       "inject": [
         "@deepseek-ai/dsh-client-ui-conversation"
       ]
+    },
+    "engines": {
+      "dsh": ">=0.2.0-0"
     }
   }
 }
